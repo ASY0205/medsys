@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+
+# Virtual Environment
+venv/
+env/
+.env
+
+# Database (keeping database.db for sample data submission)
+# *.db
+*.sqlite3
+
+# Large files
+python-installer.exe
+
+# VSCode
+.vscode/
+
+# OS files
+.DS_Store
+Thumbs.db

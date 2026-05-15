@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+
+{% block content %}
+<header class="page-header">
+    <h1>Manage Inventory & Batches</h1>
+    {% if expired_count > 0 %}
+    <form action="{{ url_for('dump_expired') }}" method="POST">
+        <button type="submit" class="btn btn-danger btn-dump-expired" style="border-color: transparent; background-color: var(--danger); color: white;">🗑️ Dump {{ expired_count }} Expired Batch(es)</button>
+    </form>
+    {% endif %}
+</header>
+
+<div class="content-box">
+    <h2>Add New Medicine</h2>
+    <form action="{{ url_for('add_medicine') }}" method="POST">
+        <div class="form-grid">
+            <div class="form-group">
+                <label for="name">Medicine Name</label>
+                <input type="text" id="name" name="name" required placeholder="e.g. Paracetamol">
+            </div>
+            <div class="form-group">
+                <label for="price">Base Price (₹)</label>
+                <input type="number" step="0.01" id="price" name="price" required placeholder="50.00">
+            </div>
+            <div class="form-group">
+                <label for="company">Company</label>
+                <input type="text" id="company" name="company" required placeholder="e.g. Cipla">
+            </div>
+            <div class="form-group">
+                <label for="quantity">Initial Quantity</label>
+                <input type="number" id="quantity" name="quantity" required placeholder="100">
+            </div>
+            <div class="form-group">
+                <label for="expiry_date">Expiry Date</label>
+                <input type="date" id="expiry_date" name="expiry_date" required>
+            </div>
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Add Medicine</button>
+        </div>
+    </form>
+</div>
+
+<div class="content-box">
+    <h2>Inventory List (FEFO Tracking)</h2>
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>Medicine</th>
+                    <th>Price</th>
+                    <th>Total Stock</th>
+                    <th>Company</th>
+                    <th>Active Batches</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for med in medicines %}
+                <tr>
+                    <td><strong>{{ med.name }}</strong></td>
+                    <td>₹{{ med.price }}</td>
+                    <td>
+                        {% if med.total_quantity < 10 %}
+                            <span class="badge badge-warning">{{ med.total_quantity }}</span>
+                        {% else %}
+                            <span class="badge badge-success" style="background-color: var(--success); color: white; border: none;">{{ med.total_quantity }}</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ med.company }}</td>
+                    <td>
+                        <div style="display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem;">
+                            {% set found_batch = false %}
+                            {% for b in batches %}
+                                {% if b.medicine_id == med.id %}
+                                    <div class="batch-pill {% if b.expiry_date < today %}expired-batch{% endif %}">
+                                        Qty: <strong>{{ b.quantity }}</strong> | Exp: <strong>{{ b.expiry_date }}</strong>
+                                        {% if b.expiry_date < today %}<em>(EXPIRED)</em>{% endif %}
+                                    </div>
+                                    {% set found_batch = true %}
+                                {% endif %}
+                            {% endfor %}
+                            
+                            {% if not found_batch %}
+                                <span style="color: var(--text-light);">No active batches</span>
+                            {% endif %}
+                            
+                            <!-- Responsive batch form -->
+                            <form action="{{ url_for('add_batch', medicine_id=med.id) }}" method="POST" class="batch-form">
+                                <input type="number" name="quantity" placeholder="Qty" required class="batch-qty">
+                                <input type="date" name="expiry_date" required class="batch-expiry">
+                                <button type="submit" class="btn btn-primary">+ Batch</button>
+                            </form>
+                        </div>
+                    </td>
+                    <td style="vertical-align: top;">
+                        <form action="{{ url_for('delete_medicine', id=med.id) }}" method="POST" style="display:inline;" onsubmit="return confirm('This will delete the medicine and ALL its history batches. Are you sure?');">
+                            <button type="submit" class="btn btn-danger">Delete All</button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6" style="text-align: center; color: var(--text-light);">No medicines found.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

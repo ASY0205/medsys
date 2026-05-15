@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block content %}
+<header>
+    <div>
+        <h1>Welcome Back <span>👋</span></h1>
+        <p style="color: var(--text-muted); margin-top: 0.3rem; font-size: 0.9rem;">Here's your inventory snapshot for today.</p>
+    </div>
+</header>
+
+<div class="card-container">
+    <div class="card">
+        <div class="card-icon">💊</div>
+        <div class="card-title">Total Medicines</div>
+        <div class="card-value">{{ total }}</div>
+        <div class="stat-bar"></div>
+    </div>
+    
+    <div class="card">
+        <div class="card-icon" style="background: rgba(244, 63, 94, 0.15);">⚠️</div>
+        <div class="card-title">Low Stock Alerts</div>
+        <div class="card-value {% if low_stock > 0 %}danger{% endif %}">{{ low_stock }}</div>
+        <div class="stat-bar {% if low_stock > 0 %}stat-bar-danger{% endif %}"></div>
+    </div>
+</div>
+
+<div class="content-box">
+    <h2>Quick Actions</h2>
+    <div class="quick-actions">
+        <a href="{{ url_for('medicines') }}" class="btn btn-primary">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            Add New Medicine
+        </a>
+        <a href="{{ url_for('sales') }}" class="btn btn-success">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>
+            New Sale / Bill
+        </a>
+    </div>
+</div>
+{% endblock %}

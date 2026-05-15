@@ -1,0 +1,223 @@
+{% extends "base.html" %}
+
+{% block content %}
+<header class="page-header">
+    <h1>Sales & Billing Point</h1>
+</header>
+
+<div class="pos-container">
+    <!-- Left Side: Selection Area -->
+    <div class="content-box pos-selection">
+        <h2>Select Items</h2>
+        <div class="form-group">
+            <label for="medicine_id">Medicine</label>
+            <select id="medicine_id" required>
+                <option value="" disabled selected>Select from Inventory...</option>
+                {% for med in medicines %}
+                    <option value="{{ med.id }}" data-name="{{ med.name }}" data-stock="{{ med.quantity }}" data-price="{{ med.price }}">
+                        {{ med.name }} - Stock: {{ med.quantity }} | ₹{{ med.price }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        
+        <div class="form-group">
+            <label for="quantity_sold">Quantity</label>
+            <div style="display: flex; gap: 10px;">
+                <input type="number" id="quantity_sold" min="1" placeholder="Qty" style="flex: 1;">
+                <button type="button" class="btn btn-primary" id="btn-add-cart">Add</button>
+            </div>
+            <small id="stock-warning" style="color: var(--danger); display: none; margin-top: 5px;">Not enough stock!</small>
+        </div>
+    </div>
+
+    <!-- Right Side: Current Bill / Cart -->
+    <div class="content-box pos-cart" style="background-color: #f8fafc;">
+        <h2>Current Bill</h2>
+        <div class="table-responsive" style="min-height: 120px;">
+            <table id="cart-table">
+                <thead>
+                    <tr>
+                        <th>Item</th>
+                        <th>Qty</th>
+                        <th>Price</th>
+                        <th>Subtotal</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="cart-body">
+                    <tr id="empty-cart-msg">
+                        <td colspan="5" style="text-align: center; color: var(--text-light);">No items in bill yet.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="bill-footer">
+            <h3>Total: ₹<span id="bill-total">0.00</span></h3>
+            <button type="button" class="btn btn-success" id="btn-complete-sale" style="font-size: 1rem; padding: 0.9rem 1.8rem;">Complete Sale</button>
+        </div>
+    </div>
+</div>
+
+<div class="content-box">
+    <h2>Billing History</h2>
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>Bill ID</th>
+                    <th>Date</th>
+                    <th>Items Purchased</th>
+                    <th>Total Amount</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for bill in bills %}
+                <tr>
+                    <td><strong>#{{ bill.id }}</strong></td>
+                    <td>{{ bill.sale_date }}</td>
+                    <td>
+                        <ul style="margin: 0; padding-left: 1rem; font-size: 0.9rem;">
+                            {% for item in bill['items'] %}
+                                <li>{{ item.name }} (x{{ item.quantity_sold }})</li>
+                            {% endfor %}
+                        </ul>
+                    </td>
+                    <td style="color: var(--success); font-weight: bold;">₹{{ bill.total_amount }}</td>
+                    <td>
+                        <a href="/invoice/{{ bill.id }}" target="_blank" class="btn btn-primary" style="padding: 0.3rem 0.6rem; font-size: 0.85rem;">Download PDF</a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="5" style="text-align: center; color: var(--text-light);">No bills generated yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    let cart = [];
+
+    const formatCurrency = (num) => num.toFixed(2);
+
+    document.getElementById('medicine_id').addEventListener('change', function() {
+        const selectedOption = this.options[this.selectedIndex];
+        const maxStock = selectedOption.getAttribute('data-stock');
+        const qtyInput = document.getElementById('quantity_sold');
+        
+        if (maxStock) {
+            qtyInput.max = maxStock;
+            qtyInput.value = 1;
+        }
+    });
+
+    document.getElementById('btn-add-cart').addEventListener('click', function() {
+        const select = document.getElementById('medicine_id');
+        const qtyInput = document.getElementById('quantity_sold');
+        const warning = document.getElementById('stock-warning');
+        
+        if (select.selectedIndex === 0 || !qtyInput.value || qtyInput.value <= 0) return;
+        
+        const option = select.options[select.selectedIndex];
+        const id = option.value;
+        const name = option.getAttribute('data-name');
+        const price = parseFloat(option.getAttribute('data-price'));
+        const stock = parseInt(option.getAttribute('data-stock'));
+        const qty = parseInt(qtyInput.value);
+        
+        const existingItem = cart.find(item => item.medicine_id === id);
+        const currentCartQty = existingItem ? existingItem.quantity : 0;
+        
+        if (currentCartQty + qty > stock) {
+            warning.style.display = 'block';
+            return;
+        }
+        warning.style.display = 'none';
+
+        if (existingItem) {
+            existingItem.quantity += qty;
+            existingItem.subtotal = existingItem.quantity * price;
+        } else {
+            cart.push({
+                medicine_id: id,
+                name: name,
+                price: price,
+                quantity: qty,
+                subtotal: price * qty
+            });
+        }
+        
+        renderCart();
+        select.selectedIndex = 0;
+        qtyInput.value = '';
+    });
+
+    function removeFromCart(index) {
+        cart.splice(index, 1);
+        renderCart();
+    }
+
+    function renderCart() {
+        const tbody = document.getElementById('cart-body');
+        const totalSpan = document.getElementById('bill-total');
+        
+        if (cart.length === 0) {
+            tbody.innerHTML = `
+                <tr id="empty-cart-msg">
+                    <td colspan="5" style="text-align: center; color: var(--text-light);">No items in bill yet.</td>
+                </tr>`;
+            totalSpan.innerText = "0.00";
+            return;
+        }
+        
+        tbody.innerHTML = '';
+        let total = 0;
+        
+        cart.forEach((item, index) => {
+            total += item.subtotal;
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td><strong>${item.name}</strong></td>
+                <td>${item.quantity}</td>
+                <td>₹${formatCurrency(item.price)}</td>
+                <td>₹${formatCurrency(item.subtotal)}</td>
+                <td><button type="button" class="btn btn-danger" onclick="removeFromCart(${index})" style="padding: 0.2rem 0.5rem; font-size: 0.8rem; min-height: 32px;">✕</button></td>
+            `;
+            tbody.appendChild(tr);
+        });
+        
+        totalSpan.innerText = formatCurrency(total);
+    }
+
+    document.getElementById('btn-complete-sale').addEventListener('click', async function() {
+        if (cart.length === 0) return alert('Bill is empty!');
+        
+        const total_amount = parseFloat(document.getElementById('bill-total').innerText);
+        
+        const response = await fetch("{{ url_for('make_sale') }}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ cart, total_amount })
+        });
+        
+        const result = await response.json();
+        
+        if(result.success) {
+            if(confirm('Bill Generated Successfully! Do you want to download the PDF invoice?')) {
+                window.open('/invoice/' + result.bill_id, '_blank');
+            }
+            window.location.reload();
+        } else {
+            alert('Error: ' + result.message);
+        }
+    });
+
+</script>
+{% endblock %}
