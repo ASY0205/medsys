@@ -73,7 +73,7 @@ A simple yet powerful medical store inventory system built with **Python Flask**
 
 ### Step 1: Clone the repository
 ```bash
-git clone https://github.com/faisalkhan119/medsys.git
+git clone https://github.com/ASY0205/medsys.git
 cd medsys
 ```
 
@@ -149,7 +149,7 @@ medsys/
 
 ## 👨‍💻 Developer
 
-- **GitHub:** [faisalkhan119](https://github.com/faisalkhan119)
+- **GitHub:** [Arjun](https://github.com/ASY0205)
 - **Project:** MedSys — DBMS Course Project
 
 ---
